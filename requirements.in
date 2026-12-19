@@ -1,6 +1,7 @@
 # Direct runtime dependencies. Resolve with Python 3.13 and freeze the full set.
 Flask==3.1.3
 kubernetes==26.1.0
-# Security floors for transitive HTTP dependencies.
+# Security floors for transitive HTTP and OAuth dependencies.
 requests>=2.33.0
 urllib3>=2.8.0
+oauthlib>=4.0.1
