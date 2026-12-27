@@ -1,0 +1,72 @@
+name: Audit merged issue scope
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Merged pull request number to audit without repair
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: issue-repair-${{ github.repository }}-${{ github.event.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
+      github.event.pull_request.base.sha != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            skills/ai-workflow/scripts/issue_repair.py
+          sparse-checkout-cone-mode: false
+      - name: Check merged scope from trusted base only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.number }}
+          AI_WORKFLOW_GRANT: ${{ vars[format('AI_WORKFLOW_REPAIR_{0}', github.event.number)] }}
+        run: |
+          helper=skills/ai-workflow/scripts/issue_repair.py
+          if [[ ! -f "$helper" ]]; then
+            echo "::warning::Audit skipped because the trusted base lacks the helper. Run Audit merged issue scope on the default branch for PR #$PR_NUMBER (read-only)."
+            exit 0
+          fi
+          python3 -I -B "$helper" "$GITHUB_REPOSITORY#$PR_NUMBER" --apply
+
+  audit-only:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/heads/${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            skills/ai-workflow/scripts/issue_repair.py
+          sparse-checkout-cone-mode: false
+      - name: Report merged issue states without repair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr }}
+          AI_WORKFLOW_GRANT: ''
+        run: python3 -I -B skills/ai-workflow/scripts/issue_repair.py "$GITHUB_REPOSITORY#$PR_NUMBER"
