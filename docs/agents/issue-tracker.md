@@ -33,7 +33,7 @@ Every write requires the gate named by the calling workflow. Revalidate owner/re
 - The ready frontier contains open child tickets whose blockers are all complete in the current run. The controller schedules frontier tickets in approved order, subject to established isolated workspaces, disjoint write ownership and live capacity for both worker roles.
 - Do not apply labels in this release.
 - Do not assign, close, or otherwise mutate issues merely because implementation passed.
-- Draft pull requests use fully qualified non-closing `Refs owner/repository#number` lines. A final approved PR may use `Closes owner/repository#number` only when its own verified tip covers the issue’s complete required single-repository scope. Shared multi-PR issues retain non-closing references and the controller reports that automatic closure is unavailable. `$ai-workflow` never merges or directly closes issues.
+- Legacy draft pull requests and commits use qualified non-closing references. Final PRs targeting the default branch use `Closes owner/repository#number` for each fully covered issue owned by and scoped solely to that repository. Use `Refs owner/repository#number` otherwise. Verify actual closing associations before and after ready. Only an explicitly approved automatic Final PR Gate can authorize a verified merge under applicable project rules. Audit merged PRs via Actions and Resume. Only a verified Final PR Gate repair grant permits closing a still-open issue after all of its required PRs merge.
 
 ## When a Skill says "publish to the issue tracker"
 
